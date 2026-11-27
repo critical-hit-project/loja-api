@@ -13,5 +13,47 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  jogo-service:
+    image: critcal-hit-jogo:1.0.0
+    build: ../jogo
+    depends_on:
+      - postgres
+    restart: on-failure
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/critical_hit?currentSchema=jogo
+      DB_USER: postgres
+    ports:
+      - "8081:8081"
+
+  usuario-service:
+    image: critical-hit-usuario:1.0.0
+    build: ../usuario-api
+    depends_on:
+      - postgres
+    restart: on-failure
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/critical_hit?currentSchema=usuario
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    ports:
+      - "8082:8082"
+
+  loja-service:
+    image: critical-hit-loja:1.0.0
+    build: .
+    depends_on:
+      - postgres
+      - jogo-service
+      - usuario-service
+    restart: on-failure
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/critical_hit
+      SERVICES_JOGO_URL: http://jogo-service:8081
+      SERVICES_USUARIO_URL: http://usuario-service:8082
+    ports:
+      - "8080:8080"
+
 volumes:
   postgres_data:

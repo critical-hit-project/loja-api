@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 public class ItemCarrinho {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
     private Long jogoId;
 

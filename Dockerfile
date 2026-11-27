@@ -3,16 +3,10 @@ WORKDIR /build
 
 COPY .mvn/ .mvn
 COPY mvnw pom.xml ./
-
-COPY lib/ lib/
-
-COPY src/ src/
-
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
 
-RUN ./mvnw clean package -DskipTests
-
-# 1. Instala a lib localmente no Maven do container antes de compilar a loja
+# A lib precisa estar no Maven do container antes de compilar a loja
+COPY lib/ lib/
 RUN ./mvnw install:install-file \
     -Dfile=lib/lib-0.0.2-SNAPSHOT.jar \
     -DgroupId=com.critical-hit \
@@ -20,13 +14,14 @@ RUN ./mvnw install:install-file \
     -Dversion=0.0.2-SNAPSHOT \
     -Dpackaging=jar
 
+COPY src/ src/
+RUN ./mvnw clean package -DskipTests
+
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-COPY --from=build /build/target/*.jar app.jar
+COPY --from=build /build/target/loja-0.0.2-SNAPSHOT.war app.war
 
-# Porta padrão do loja-service
 EXPOSE 8080
 
-# Comando para rodar a aplicação
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "app.war"]

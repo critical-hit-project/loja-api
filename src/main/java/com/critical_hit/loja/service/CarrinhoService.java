@@ -35,7 +35,7 @@ public class CarrinhoService {
                     .map(ItemCarrinho::getPreco)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            carrinho.setJogos(itens);
+            carrinho.getJogos().addAll(itens); // trocar a lista quebra o orphanRemoval
             carrinho.setValorTotal(total);
 
             usuarioService.efetivarCompra(compraRequest.usuarioId(), compraRequest.jogoIds(), total);
@@ -46,7 +46,7 @@ public class CarrinhoService {
         } catch (Exception e) {
             carrinho.setStatus(StatusCarrinho.CANCELADO);
             repository.save(carrinho);
-            throw new RuntimeException("Erro ao processar compra: " + e.getMessage());
+            throw new RuntimeException("Erro ao processar compra: " + e.getMessage(), e);
         }
     }
 
