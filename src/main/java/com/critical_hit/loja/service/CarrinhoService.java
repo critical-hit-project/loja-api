@@ -11,10 +11,12 @@ import com.critical_hit.loja.repository.CarrinhoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+
 
 @Service
 @RequiredArgsConstructor
@@ -26,10 +28,12 @@ public class CarrinhoService {
     private final DtoConverter converter;
 
     public CarrinhoResponse comprar(CompraRequest compraRequest) {
+        List<Long> jogoIds = new ArrayList<>(new LinkedHashSet<>(compraRequest.jogoIds()));
+
         Carrinho carrinho = repository.save(criarCarrinhoInicial(compraRequest.usuarioId()));
 
         try {
-            List<ItemCarrinho> itens = validateAndBuildItems(compraRequest.jogoIds(), carrinho);
+            List<ItemCarrinho> itens = validateAndBuildItems(jogoIds, carrinho);
 
             BigDecimal total = itens.stream()
                     .map(ItemCarrinho::getPreco)
@@ -38,7 +42,7 @@ public class CarrinhoService {
             carrinho.getJogos().addAll(itens); // trocar a lista quebra o orphanRemoval
             carrinho.setValorTotal(total);
 
-            usuarioService.efetivarCompra(compraRequest.usuarioId(), compraRequest.jogoIds(), total);
+            usuarioService.efetivarCompra(compraRequest.usuarioId(), jogoIds, total);
 
             carrinho.setStatus(StatusCarrinho.FINALIZADO);
             return converter.convertToDTO(repository.save(carrinho));
